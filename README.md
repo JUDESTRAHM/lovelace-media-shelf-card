@@ -1,63 +1,122 @@
-# HA Card Template
+# Media Shelf Card
 
-![Illustrative preview of the example card](docs/preview.svg)
+A card that shows the library of a media player, such as your playlists, as a grid of covers (or a list). Pick a speaker, tap a cover, it plays. A small "now playing" strip with previous, play/pause and next sits on top. No dependencies, one JavaScript file, a visual editor included.
 
-Reusable starter for Home Assistant Lovelace custom cards. **This repository is a development template, not a finished card for the HACS catalog.**
+It uses only what Home Assistant already provides: the media browser (`media_player/browse_media`) and the `media_player` services `select_source`, `shuffle_set`, `play_media` and the transport services. That means it works with the core Spotify integration without installing any extra integration, and in principle with any media player that supports browsing (Music Assistant, Sonos, Plex, and so on). Folders that cannot be played (artists, categories) open when you tap them; playable items that also have children (a playlist) get a small chevron to open them.
 
-## Features
-- Minimal working custom card and visual editor with entity selection, accent color and name visibility.
-- Seven languages: English, Spanish, Portuguese, French, German, Italian and Dutch.
-- Responsive styling using Home Assistant theme variables, HTML escaping and safe unavailable states.
-- `hacs.json`, HACS validation workflow, Node.js syntax and smoke tests.
-- `main` for reviewed code; `develop` for changes.
+![Media Shelf Card](https://raw.githubusercontent.com/JUDESTRAHM/lovelace-media-shelf-card/main/screenshot.png)
 
-## Create a new card
-1. Click **Use this template** (repository owner must enable **Template repository** in Settings).
-2. Follow [New project checklist](docs/NEW_PROJECT.md) to rename the card, editor, resource and tests.
-3. Replace sample functionality, customize the editor, document the configuration and test on Home Assistant.
-4. Validate using `node --check ha-card-template.js` and `node --test tests/card.test.cjs`.
-5. Publish a release and request inclusion in HACS **only for the finished, validated project**.
+_The screenshot is rendered from a mocked `hass` object in a test page (see `test/`). The card has been run in a real Home Assistant (demo media players: browsing, thumbnails through the Home Assistant URL, error handling, speaker switching), but not against a real Spotify account, a real Sonos or Music Assistant. Please report anything that differs._
 
-### Example configuration
+## Install
+
+HACS: open HACS, search for "Media Shelf Card" under Frontend, download, reload the browser.
+
+Manual: copy `media-shelf-card.js` to `config/www/`, then add a dashboard resource `/local/media-shelf-card.js` of type `JavaScript module`.
+
+This project is not affiliated with Spotify or any music service. Names are used only to describe compatibility.
+
+## Use
+
+Add the card from the card picker ("Media Shelf Card") or in YAML:
+
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+type: custom:media-shelf-card
+entity: media_player.spotify
+category: playlists
+columns: 3
+limit: 12
+default_device: Kitchen
 ```
-Load `ha-card-template.js` as a Lovelace JavaScript module before using the example card. No user-specific entities or credentials are included.
 
-## Scope
-The editor and sample entity card are functional starting points, **not** a complete block-based card builder. Reuse architectural patterns rather than copying XPeng/Snapmaker hardware-specific behavior. A future universal card is a separate project.
+| Key | Description |
+| --- | --- |
+| `entity` | Required. A `media_player.*` entity that supports browsing media. |
+| `name` | Title. Defaults to the entity name. |
+| `category` | Which section of the library to show. The card reads the root of the media browser and opens the first entry whose title, content id or content type contains this text (case-insensitive). Default `playlists`. Use `featured` for featured playlists, `root` (or `all`) to show the top level itself. If nothing matches, the top level is shown. |
+| `view` | `grid` (default) or `list`. |
+| `columns` | Covers per row in grid view, 1-8. Default `3`. |
+| `limit` | Maximum number of items shown. Default `24`. |
+| `max_height` | Height in pixels after which the items scroll. Default: no limit. |
+| `search` | `true` adds a search box that filters the loaded items by title. |
+| `filter` | Show only items matching at least one pattern. List of regular expressions, or a comma separated string. A pattern matches the whole title, case-insensitive. Prefix with `title:`, `media_content_id:`, `media_content_type:` or `media_class:` to match another field, for example `media_content_id:spotify:playlist:abc.*`. An invalid pattern is ignored. |
+| `default_device` | Name of the speaker (a `source` of the media player) to preselect. Otherwise the player's current source is used, then the first one. |
+| `filter_devices` | Hide speakers whose name matches a pattern (same format as `filter`, whole name). |
+| `shuffle` | `true` or `false`: call `media_player.shuffle_set` before playing. Leave out to not touch shuffle. |
+| `show_now_playing` | Show the now-playing strip while something plays or is paused. Default `true`. |
 
----
+The speaker list is the `source_list` attribute of the media player. When you tap a cover and the chosen speaker is not the current `source`, the card calls `media_player.select_source` first, then `media_player.play_media` with the item's content id and content type. The item matching the `media_playlist` attribute of the player is outlined as "Playing" where the integration provides that attribute.
 
-# Plantilla de tarjetas Home Assistant
+`filter`, `filter_devices` and `shuffle` are edited in YAML; the visual editor covers the other options and keeps those keys.
 
-Base reutilizable para desarrollar tarjetas personalizadas de Lovelace. **Este repositorio es una plantilla de desarrollo, no una tarjeta terminada para el catálogo de HACS.**
+## Example dashboard
 
-## Funciones
-- Tarjeta mínima y editor visual con selección de entidad, color de acento y visibilidad del nombre.
-- Siete idiomas: inglés, español, portugués, francés, alemán, italiano y neerlandés.
-- Diseño adaptable mediante variables de tema de Home Assistant, escape de HTML y gestión de estados no disponibles.
-- Configuración `hacs.json`, validación HACS, pruebas sintácticas y pruebas básicas Node.js.
-- Rama `main` para código revisado y `develop` para desarrollo.
+A small sample view you can paste into the raw configuration editor (replace the placeholder entity ids with your own):
 
-## Crear una tarjeta nueva
-1. Pulsa **Use this template** (el propietario debe activar **Template repository** en Settings).
-2. Sigue la [lista de nuevo proyecto](docs/NEW_PROJECT.md) para renombrar tarjeta, editor, recurso y pruebas.
-3. Sustituye la lógica de ejemplo, personaliza el editor, documenta las opciones y prueba en Home Assistant.
-4. Ejecuta `node --check ha-card-template.js` y `node --test tests/card.test.cjs`.
-5. Publica una Release y solicita la inclusión en HACS **solo cuando el proyecto nuevo esté terminado y validado**.
-
-### Configuración de ejemplo
 ```yaml
-type: custom:ha-card-template
-entity: sensor.example
-accent: "#00a6d6"
-show_name: true
+title: Music
+path: music
+type: sections
+max_columns: 1
+sections:
+  - type: grid
+    cards:
+      - type: custom:media-shelf-card
+        entity: media_player.spotify
+        category: playlists
+        columns: 3
+        limit: 12
+        search: true
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: tile
+            entity: light.living_room
+          - type: tile
+            entity: climate.thermostat
+          - type: tile
+            entity: cover.garage_door
+          - type: tile
+            entity: lock.front_door
 ```
-Antes de usarla, añade `ha-card-template.js` como recurso JavaScript de Lovelace. No se incluyen entidades ni credenciales personales.
 
-## Alcance
-El editor y la tarjeta de ejemplo son puntos de partida funcionales, **no** un constructor completo de bloques. La futura tarjeta universal será un proyecto independiente.
+8 more ready-made views (living room, bedroom, kitchen, cameras, security, energy, mobile) are in the Home Dashboard Layout Pack ($9): https://dashpack.judestrahm.workers.dev/
+
+## Coming from `custom:spotify-card`
+
+That card (`custom-cards/spotify-card`) has not had a commit since May 2023 and its last release is from 2021. It needs the Spotify integration plus the separate spotcast integration, and its open issues describe the card stuck on "Loading..." (#182, #197 since Home Assistant 2023.3), an empty playlist list (#212) and "No devices found" (#219, 2025). This card is an independent rewrite with a different data path: it asks the media player itself for its library and does not need spotcast. Options carry over like this (names taken from that card's README):
+
+1. Change `type: custom:spotify-card` to `type: custom:media-shelf-card`.
+2. Remove the old resource (or uninstall it in HACS) and install this one.
+3. Map the options:
+
+| Old option | Here |
+| --- | --- |
+| `spotify_entity` | `entity` (required here; it is not auto-detected) |
+| `name` | `name` |
+| `limit` | `limit` |
+| `height` | `max_height` |
+| `display_style: Grid` | `view: grid` (or `list`) |
+| `grid_covers_per_row` | `columns` |
+| `default_device` / `device` | `default_device` |
+| `filter_devices` | `filter_devices` (whole-name patterns, same idea) |
+| playlist filters | `filter` (same `field:pattern` idea; the fields are the browse item fields listed above) |
+| `always_play_random_song` | `shuffle: true` |
+| `playlist_type: featured` | `category: featured` |
+| `playlist_type: discover-weekly`, `country_code` | not supported (what the library offers depends on the integration) |
+| `account`, `hide_warning`, `known_connect_devices` | not supported (no spotcast; speakers come from the player's source list) |
+
+4. Check the layout: this card is a similar but not pixel-identical design.
+
+Honest limits: speakers that are not in the media player's `source_list` cannot be chosen, and what appears in the library (playlists, featured, new releases, artists) is decided by the media player's integration, not by this card.
+
+## Development
+
+```
+npm install
+npm test        # jsdom tests against a mocked hass
+npm run screenshot
+```
+
+MIT licensed.
