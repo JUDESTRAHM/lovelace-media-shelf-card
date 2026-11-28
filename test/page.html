@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--primary-text-color:#e1e1e1;--secondary-text-color:#9b9b9b;--primary-color:#03a9f4;--card-background-color:#1c1c1c;--divider-color:#444;--secondary-background-color:#2a2a2a}
+body{margin:0;padding:24px;background:#111;font-family:Roboto,-apple-system,Helvetica,Arial,sans-serif;width:420px}
+media-shelf-card{margin-bottom:14px}
+</style>
+<body><media-shelf-card id="c"></media-shelf-card><br><media-shelf-card id="d"></media-shelf-card>
+<script>
+// Test harness only: stand-in for ha-card, which Home Assistant provides.
+customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.cssText="display:block;background:#1c1c1c;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.5);color:#e1e1e1"}});
+</script>
+<script type="module">
+import "../media-shelf-card.js";
+const cover=(a,b)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='1' stop-color='${b}'/></linearGradient></defs><rect width='200' height='200' fill='url(#g)'/><circle cx='100' cy='100' r='46' fill='rgba(255,255,255,.18)'/></svg>`);
+const names=[["Morning Mix","#f6a21e","#e5484d"],["Rock Classics","#3b3b98","#e5484d"],["Focus","#0f9d8a","#1e3a5f"],["Road Trip","#7c4dff","#03a9f4"],["Dinner Jazz","#8d6e63","#212121"],["Workout","#e53935","#ff9800"]];
+const kids=names.map(([t,a,b],i)=>({title:t,media_content_id:"p"+i,media_content_type:"playlist",can_play:true,can_expand:true,thumbnail:cover(a,b)}));
+const h={states:{"media_player.home":{state:"playing",attributes:{friendly_name:"Music",media_title:"Song One",media_artist:"The Band",media_playlist:"Rock Classics",source:"Kitchen",source_list:["Kitchen","Bedroom","Garage speaker"],entity_picture:cover("#3b3b98","#e5484d")}}},
+ callService(){return Promise.resolve()},
+ callWS(m){return Promise.resolve(m.media_content_id===undefined?{title:"Library",children:[{title:"Playlists",media_content_id:"pl",media_content_type:"current_user_playlists",can_expand:true}]}:{title:"Playlists",children:kids})}};
+const a=document.getElementById("c"), b=document.getElementById("d");
+a.setConfig({entity:"media_player.home",name:"Music",columns:3,limit:6});
+b.setConfig({entity:"media_player.home",name:"Music (list)",view:"list",limit:3,show_now_playing:false,search:true});
+a.hass=h; b.hass=h;
+setTimeout(()=>document.title="ready",300);
+</script>
